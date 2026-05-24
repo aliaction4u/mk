@@ -1,0 +1,48 @@
+const fetch = require('node-fetch');
+exports.handler = async function(event, context) {
+    // Stop the browser from throwing CORS errors on production
+    const headers = {
+        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Allow-Headers': 'Content-Type',
+        'Access-Control-Allow-Methods': 'POST, OPTIONS'
+    };
+
+    if (event.httpMethod === 'OPTIONS') {
+        return { statusCode: 200, headers, body: '' };
+    }
+
+    try {
+        const { price, phone } = JSON.parse(event.body);
+        
+        // Your live master authorization key
+        const API_KEY = "sk_live_z-BcbvB8sXSI9AZIZBODerUdf1AF1Jc"; 
+
+        // Send parameters straight to ShegerPay's secure matching rail
+        const shegerResponse = await fetch('https://api.shegerpay.com/api/v1/verify', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-API-Key': API_KEY
+            },
+            body: JSON.stringify({
+                provider: 'telebirr', // Set to 'cbe' or 'telebirr' based on your primary wallet setup
+                amount: Number(price),
+                sender_phone: phone // Looks up this exact phone number in your account logs
+            })
+        });
+        const data = await shegerResponse.json();
+
+        return {
+            statusCode: 200,
+            headers:headers,
+            body: JSON.stringify(data)
+        };
+
+    } catch (error) {
+        return {
+            statusCode: 500,
+            headers:headers,
+            body: JSON.stringify({ error: error.message })
+        };
+    }
+};
